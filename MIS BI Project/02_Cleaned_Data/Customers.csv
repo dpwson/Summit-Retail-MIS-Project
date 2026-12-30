@@ -1,0 +1,11 @@
+CustomerID,CustomerName,City,State,Region
+C001,John Smith,Birmingham,AL,South
+C002,Sarah Johnson,Atlanta,GA,South
+C003,Michael Brown,Nashville,TN,South
+C004,Emily Davis,Chicago,IL,North
+C005,David Wilson,Dallas,TX,West
+C006,Jessica Miller,Phoenix,AZ,West
+C007,James Anderson,Miami,FL,East
+C008,Amanda Taylor,Charlotte,NC,East
+C009,Robert Thomas,Denver,CO,West
+C010,Olivia Martin,Boston,MA,North

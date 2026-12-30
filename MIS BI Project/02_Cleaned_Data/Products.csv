@@ -1,0 +1,11 @@
+ProductID,ProductName,Category,UnitCost,SellingPrice,StockQuantity,ReorderLevel
+P001,Wireless Mouse,Electronics,12,24.99,85,20
+P002,Keyboard,Electronics,18,39.99,42,15
+P003,USB-C Cable,Electronics,3.5,9.99,160,40
+P004,Water Bottle,Accessories,6,16.99,95,25
+P005,Backpack,Accessories,22,49.99,10,12
+P006,Notebook,Office Supplies,1.2,3.99,240,60
+P007,Desk Lamp,Home,14,34.99,34,12
+P008,Coffee Mug,Home,4,12.99,110,30
+P009,Phone Stand,Electronics,5,14.99,70,20
+P010,Planner,Office Supplies,4.5,13.99,55,18

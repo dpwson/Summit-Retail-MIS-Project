@@ -1,0 +1,362 @@
+-- View all customers---
+
+SELECT *
+FROM Customers;
+
+-- View specific columns---
+
+SELECT CustomerName, City, Region
+FROM Customers;
+
+-- Find customers in region---
+
+SELECT *
+FROM Customers
+WHERE Region = 'South';
+
+-- Find products over $20---
+
+SELECT ProductName, SellingPrice
+FROM Products
+WHERE SellingPrice > 20;
+
+-- Sort products by price---
+
+SELECT ProductName, SellingPrice
+FROM Products
+ORDER BY SellingPrice DESC;
+
+-- Total orders---
+
+SELECT COUNT(*) AS TotalOrders
+FROM Orders;
+
+-- Total units sold---
+
+SELECT SUM(Quantity) AS TotalUnitsSold
+FROM Orders;
+
+-- Average order quantity---
+
+SELECT AVG(Quantity) AS AverageQuantity
+FROM Orders;
+
+-- Connect orders to customers---
+
+SELECT
+    Orders.OrderID,
+    Customers.CustomerName,
+    Orders.Quantity
+FROM Orders
+JOIN Customers
+    ON Orders.CustomerID = Customers.CustomerID;
+
+-- Connect orders to products---
+
+SELECT
+    Orders.OrderID,
+    Products.ProductName,
+    Orders.Quantity,
+    Products.SellingPrice
+FROM Orders
+JOIN Products
+    ON Orders.ProductID = Products.ProductID;
+
+-- Calculate revenue by order---
+
+SELECT
+    Orders.OrderID,
+    Products.ProductName,
+    Orders.Quantity,
+    Products.SellingPrice,
+    Orders.Quantity * Products.SellingPrice AS Revenue
+FROM Orders
+JOIN Products
+    ON Orders.ProductID = Products.ProductID;
+
+-- Total company revenue---
+
+SELECT
+    SUM(Orders.Quantity * Products.SellingPrice) AS TotalRevenue
+FROM Orders
+JOIN Products
+    ON Orders.ProductID = Products.ProductID;
+
+-- Company profit---
+
+SELECT
+    SUM(
+        Orders.Quantity *
+        (Products.SellingPrice - Products.UnitCost)
+    ) AS TotalProfit
+FROM Orders
+JOIN Products
+    ON Orders.ProductID = Products.ProductID;
+
+-- Best-selling products---
+
+SELECT
+    Products.ProductName,
+    SUM(Orders.Quantity) AS UnitsSold
+FROM Orders
+JOIN Products
+    ON Orders.ProductID = Products.ProductID
+GROUP BY Products.ProductName
+ORDER BY UnitsSold DESC;
+
+-- Compare revenue by region---
+
+SELECT
+    Customers.Region,
+    SUM(Orders.Quantity * Products.SellingPrice) AS Revenue
+FROM Orders
+JOIN Customers
+    ON Orders.CustomerID = Customers.CustomerID
+JOIN Products
+    ON Orders.ProductID = Products.ProductID
+GROUP BY Customers.Region
+ORDER BY Revenue DESC;
+
+-- Find products to be reordered---
+
+SELECT
+    ProductName,
+    StockQuantity,
+    ReorderLevel
+FROM Products
+WHERE StockQuantity <= ReorderLevel;
+
+-- Compare sales channels---
+
+SELECT
+    SalesChannel,
+    SUM(Orders.Quantity * Products.SellingPrice) AS Revenue,
+    COUNT(Orders.OrderID) AS NumberOfOrders
+FROM Orders
+JOIN Products
+    ON Orders.ProductID = Products.ProductID
+GROUP BY SalesChannel;
+
+-- Analyze monthly revenue---
+
+SELECT
+    strftime('%Y-%m', Orders.OrderDate) AS SalesMonth,
+    SUM(Orders.Quantity * Products.SellingPrice) AS Revenue
+FROM Orders
+JOIN Products
+    ON Orders.ProductID = Products.ProductID
+GROUP BY SalesMonth
+ORDER BY SalesMonth;
+
+-- Introduce common table expressions---
+
+WITH ProductRevenue AS (
+    SELECT
+        Products.ProductName,
+        SUM(Orders.Quantity * Products.SellingPrice) AS Revenue
+    FROM Orders
+    JOIN Products
+        ON Orders.ProductID = Products.ProductID
+    GROUP BY Products.ProductName
+)
+SELECT *
+FROM ProductRevenue
+WHERE Revenue > 500
+ORDER BY Revenue DESC;
+
+-- Introduce window functions---
+
+WITH ProductRevenue AS (
+    SELECT
+        Products.ProductName,
+        SUM(Orders.Quantity * Products.SellingPrice) AS Revenue
+    FROM Orders
+    JOIN Products
+        ON Orders.ProductID = Products.ProductID
+    GROUP BY Products.ProductName
+)
+SELECT
+    ProductName,
+    Revenue,
+    RANK() OVER (ORDER BY Revenue DESC) AS RevenueRank
+FROM ProductRevenue;
+
+
+
+-- Error checking---
+
+-- Check for duplicate IDs---
+
+SELECT OrderID, COUNT(*)
+FROM Orders
+GROUP BY OrderID
+HAVING COUNT(*) > 1;
+
+-- Check for nonexistent customers---
+SELECT *
+FROM Orders
+WHERE CustomerID NOT IN (
+    SELECT CustomerID FROM Customers
+);
+
+-- Check for nonexistent products---
+SELECT *
+FROM Orders
+WHERE ProductID NOT IN (
+    SELECT ProductID FROM Products
+);
+
+
+
+
+-- More Advanced Queries---
+
+-- Total inventory value---
+
+SELECT
+    SUM(StockQuantity * UnitCost) AS TotalInventoryValue
+FROM Products;
+
+-- Profit by product---
+
+SELECT
+    p.ProductID,
+    p.ProductName,
+    SUM(o.Quantity) AS UnitsSold,
+    SUM(o.Quantity * p.SellingPrice) AS Revenue,
+    SUM(o.Quantity * p.UnitCost) AS TotalCost,
+    SUM(o.Quantity * (p.SellingPrice - p.UnitCost)) AS Profit
+FROM Orders o
+JOIN Products p
+    ON o.ProductID = p.ProductID
+GROUP BY
+    p.ProductID,
+    p.ProductName
+ORDER BY Profit DESC;
+
+-- Sales and profit by region---
+
+SELECT
+    o.Region,
+    COUNT(o.OrderID) AS TotalOrders,
+    SUM(o.Quantity) AS UnitsSold,
+    SUM(o.Quantity * p.SellingPrice) AS TotalRevenue,
+    SUM(o.Quantity * (p.SellingPrice - p.UnitCost)) AS TotalProfit
+FROM Orders o
+JOIN Products p
+    ON o.ProductID = p.ProductID
+GROUP BY o.Region
+ORDER BY TotalRevenue DESC;
+
+-- Monthly sales and profit---
+
+SELECT
+    strftime('%Y-%m', o.OrderDate) AS SalesMonth,
+    COUNT(o.OrderID) AS TotalOrders,
+    SUM(o.Quantity * p.SellingPrice) AS TotalRevenue,
+    SUM(o.Quantity * (p.SellingPrice - p.UnitCost)) AS TotalProfit
+FROM Orders o
+JOIN Products p
+    ON o.ProductID = p.ProductID
+GROUP BY SalesMonth
+ORDER BY SalesMonth;
+
+-- Customer revenue and profit---
+
+SELECT
+    c.CustomerID,
+    c.CustomerName,
+    COUNT(o.OrderID) AS TotalOrders,
+    SUM(o.Quantity * p.SellingPrice) AS TotalRevenue,
+    SUM(o.Quantity * (p.SellingPrice - p.UnitCost)) AS TotalProfit
+FROM Customers c
+JOIN Orders o
+    ON c.CustomerID = o.CustomerID
+JOIN Products p
+    ON o.ProductID = p.ProductID
+GROUP BY
+    c.CustomerID,
+    c.CustomerName
+ORDER BY TotalRevenue DESC;
+
+-- Products over $1,000 in revenue---
+
+SELECT
+    p.ProductName,
+    SUM(o.Quantity) AS UnitsSold,
+    SUM(o.Quantity * p.SellingPrice) AS TotalRevenue
+FROM Orders o
+JOIN Products p
+    ON o.ProductID = p.ProductID
+GROUP BY p.ProductName
+HAVING SUM(o.Quantity * p.SellingPrice) > 1000
+ORDER BY TotalRevenue DESC;
+
+-- Product profit margins---
+
+SELECT
+    ProductID,
+    ProductName,
+    ROUND(
+        100.0 * (SellingPrice - UnitCost) / SellingPrice,
+        2
+    ) AS ProfitMarginPercent,
+    CASE
+        WHEN 100.0 * (SellingPrice - UnitCost) / SellingPrice >= 50
+            THEN 'High Margin'
+        WHEN 100.0 * (SellingPrice - UnitCost) / SellingPrice >= 30
+            THEN 'Medium Margin'
+        ELSE 'Low Margin'
+    END AS MarginCategory
+FROM Products
+ORDER BY ProfitMarginPercent DESC;
+
+-- Inventory value by product---
+
+SELECT
+    ProductID,
+    ProductName,
+    StockQuantity,
+    UnitCost,
+    ROUND(StockQuantity * UnitCost, 2) AS InventoryValue
+FROM Products
+ORDER BY InventoryValue DESC;
+
+-- Find customers without orders---
+
+SELECT
+    c.CustomerID,
+    c.CustomerName,
+    c.City,
+    c.Region
+FROM Customers c
+LEFT JOIN Orders o
+    ON c.CustomerID = o.CustomerID
+WHERE o.OrderID IS NULL;
+
+-- Average order value by sales channel---
+
+SELECT
+    o.SalesChannel,
+    COUNT(o.OrderID) AS TotalOrders,
+    ROUND(
+    1.0 * SUM(o.Quantity * p.SellingPrice) / COUNT(o.OrderID),
+    2
+) AS AverageOrderValue
+FROM Orders o
+JOIN Products p
+    ON o.ProductID = p.ProductID
+GROUP BY o.SalesChannel
+ORDER BY AverageOrderValue DESC;
+
+-- Units needed for reorder---
+
+SELECT
+    ProductID,
+    ProductName,
+    StockQuantity,
+    ReorderLevel,
+    (ReorderLevel - StockQuantity) AS UnitsNeeded
+FROM Products
+WHERE StockQuantity <= ReorderLevel
+ORDER BY UnitsNeeded DESC;
